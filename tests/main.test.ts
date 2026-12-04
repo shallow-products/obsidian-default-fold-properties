@@ -59,7 +59,7 @@ describe("FoldPropertiesPlugin", () => {
 			version: "1.0.3",
 			minAppVersion: "1.0.0",
 			description: "Fold frontmatter properties by default when opening notes.",
-			author: "shallow1992",
+			author: "shallow-products",
 		});
 	});
 

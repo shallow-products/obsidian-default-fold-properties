@@ -31,11 +31,11 @@ Go to **Settings** -> **Default Fold Properties**:
 
 ### Via BRAT (Beta Reviewers Auto-update Tester)
 1. Install the [BRAT plugin](https://github.com/TfTHacker/obsidian42-brat) in Obsidian.
-2. In BRAT settings, add beta plugin: `shallow1992/obsidian-default-fold-properties`.
+2. In BRAT settings, add beta plugin: `shallow-products/obsidian-default-fold-properties`.
 3. Enable **Default Fold Properties** in Community Plugins.
 
 ### Manual Installation
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [Latest Release](https://github.com/shallow1992/obsidian-default-fold-properties/releases/latest).
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [Latest Release](https://github.com/shallow-products/obsidian-default-fold-properties/releases/latest).
 2. Create a folder named `default-fold-properties` in `<vault>/.obsidian/plugins/`.
 3. Copy the downloaded files into that folder.
 4. Reload Obsidian and enable the plugin in **Settings** -> **Community Plugins**.
