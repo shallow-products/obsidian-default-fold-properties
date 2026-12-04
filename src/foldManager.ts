@@ -3,15 +3,72 @@ import type {
 	Fold,
 	FoldedProperties,
 	FoldManager,
+	FoldMode,
 	FoldPropertiesSettings,
 	InternalApp,
 } from './types';
 
+const NOTE_FOLD_KEY_MARKER = '-note-fold-';
+
+/** Obsidian represents the folded Properties block as a fold at { from: 0, to: 0 }. */
+export function isFrontmatterFold(fold: Fold): boolean {
+	return fold.from === 0 && fold.to === 0;
+}
+
+function otherFolds(folds: FoldedProperties | null | undefined): Fold[] {
+	const list = Array.isArray(folds?.folds) ? folds.folds : [];
+	return list.filter((f) => !isFrontmatterFold(f));
+}
+
+function hasFrontmatterFold(folds: FoldedProperties | null | undefined): boolean {
+	return Array.isArray(folds?.folds) && folds.folds.some(isFrontmatterFold);
+}
+
+function folded(others: Fold[], lines: number): FoldedProperties {
+	return { folds: [{ from: 0, to: 0 }, ...others], lines };
+}
+
+/**
+ * Translates the state Obsidian has stored into the state the editor should show.
+ *
+ * In 'remember' mode the stored frontmatter marker is inverted: a stored marker
+ * means "the user opened Properties", its absence means "folded" (the default).
+ */
+export function transformLoaded(
+	saved: FoldedProperties | null,
+	mode: FoldMode
+): FoldedProperties | null {
+	const lines = saved?.lines ?? 0;
+	const others = otherFolds(saved);
+
+	if (mode === 'always') {
+		return hasFrontmatterFold(saved) ? saved : folded(others, lines);
+	}
+
+	if (hasFrontmatterFold(saved)) {
+		// User opened Properties on this note: show unfolded.
+		return others.length === 0 ? null : { folds: others, lines };
+	}
+	return folded(others, lines);
+}
+
+/**
+ * Translates the editor's current state into the state to store.
+ * Inverse of {@link transformLoaded} in 'remember' mode; passthrough in 'always' mode.
+ */
+export function transformSaved(folds: FoldedProperties, mode: FoldMode): FoldedProperties {
+	if (mode === 'always') {
+		return folds;
+	}
+	const lines = folds?.lines ?? 0;
+	const others = otherFolds(folds);
+	return hasFrontmatterFold(folds) ? { folds: others, lines } : folded(others, lines);
+}
+
 export class FoldManagerService {
 	private app: App;
 	private settingsProvider: () => FoldPropertiesSettings;
-	private originalLoadPath: ((path: string) => FoldedProperties | null) | null = null;
-	private originalSavePath: ((path: string, folds: FoldedProperties) => void) | null = null;
+	private patched: { manager: FoldManager; load: FoldManager['loadPath']; save: FoldManager['savePath'] } | null = null;
 
 	constructor(app: App, settingsProvider: () => FoldPropertiesSettings) {
 		this.app = app;
@@ -19,8 +76,7 @@ export class FoldManagerService {
 	}
 
 	private getFoldManager(): FoldManager | null {
-		const internalApp = this.app as unknown as InternalApp;
-		const foldManager = internalApp.foldManager;
+		const foldManager = (this.app as unknown as InternalApp).foldManager;
 		if (
 			foldManager &&
 			typeof foldManager.loadPath === 'function' &&
@@ -40,164 +96,85 @@ export class FoldManagerService {
 	}
 
 	patch(): void {
-		const foldManager = this.getFoldManager();
-		if (!foldManager) {
+		const manager = this.getFoldManager();
+		if (!manager || this.patched) {
 			return;
 		}
 
-		const originalLoad = foldManager.loadPath;
-		const originalSave = foldManager.savePath;
-		this.originalLoadPath = originalLoad;
-		this.originalSavePath = originalSave;
+		const load = manager.loadPath;
+		const save = manager.savePath;
+		this.patched = { manager, load, save };
 
-		foldManager.savePath = (path: string, folds: FoldedProperties) => {
-			const settings = this.settingsProvider();
-			if (!this.hasFrontmatter(path) || settings.foldMode === 'always') {
-				return originalSave.call(foldManager, path, folds);
-			}
-
-			const currentFolds = Array.isArray(folds?.folds) ? folds.folds : [];
-			const isFoldedInEditor = currentFolds.some(
-				(f) => f.from === 0 && f.to === 0
-			);
-
-			let invertedFolds: Fold[];
-			if (isFoldedInEditor) {
-				// Editor is folded: Invert to Obsidian default (unfolded, omitting from:0)
-				invertedFolds = currentFolds.filter(
-					(f) => !(f.from === 0 && f.to === 0)
-				);
-			} else {
-				// Editor is unfolded: Invert to stored folded marker ({ from: 0, to: 0 })
-				invertedFolds = [{ from: 0, to: 0 }, ...currentFolds];
-			}
-
-			return originalSave.call(foldManager, path, {
-				folds: invertedFolds,
-				lines: folds?.lines ?? 0,
-			});
+		manager.savePath = (path: string, folds: FoldedProperties) => {
+			const next = this.hasFrontmatter(path)
+				? transformSaved(folds, this.settingsProvider().foldMode)
+				: folds;
+			return save.call(manager, path, next);
 		};
 
-		foldManager.loadPath = (path: string): FoldedProperties | null => {
-			const saved = originalLoad.call(foldManager, path);
-			if (!this.hasFrontmatter(path)) {
-				return saved;
-			}
-
-			const settings = this.settingsProvider();
-
-			// In 'always' mode: ALWAYS return properties folded, even if user unfolded previously
-			if (settings.foldMode === 'always') {
-				const currentFolds = Array.isArray(saved?.folds) ? saved.folds : [];
-				const hasFold = currentFolds.some((f) => f.from === 0 && f.to === 0);
-				if (hasFold) {
-					return saved;
-				}
-				return {
-					folds: [{ from: 0, to: 0 }, ...currentFolds],
-					lines: saved?.lines ?? 0,
-				};
-			}
-
-			// In 'remember' mode:
-			// 1. Initial state (no user manual operation): default to collapsed
-			if (saved === null) {
-				return {
-					folds: [{ from: 0, to: 0 }],
-					lines: 0,
-				};
-			}
-
-			const currentFolds = Array.isArray(saved.folds) ? saved.folds : [];
-			const hasStoredMarker = currentFolds.some(
-				(f) => f.from === 0 && f.to === 0
-			);
-
-			if (hasStoredMarker) {
-				// Stored marker present -> User manually opened this note!
-				// Invert back: strip { from: 0, to: 0 } so properties are displayed unfolded
-				const otherFolds = currentFolds.filter(
-					(f) => !(f.from === 0 && f.to === 0)
-				);
-				if (otherFolds.length === 0) {
-					return null;
-				}
-				return {
-					folds: otherFolds,
-					lines: saved.lines,
-				};
-			}
-
-			// Stored marker NOT present -> User manually closed:
-			// Ensure { from: 0, to: 0 } is included so properties stay folded
-			return {
-				folds: [{ from: 0, to: 0 }, ...currentFolds],
-				lines: saved.lines,
-			};
+		manager.loadPath = (path: string): FoldedProperties | null => {
+			const saved = load.call(manager, path);
+			return this.hasFrontmatter(path)
+				? transformLoaded(saved, this.settingsProvider().foldMode)
+				: saved;
 		};
 	}
 
 	unpatch(): void {
-		const foldManager = this.getFoldManager();
-		if (foldManager) {
-			if (this.originalLoadPath) {
-				foldManager.loadPath = this.originalLoadPath;
-				this.originalLoadPath = null;
-			}
-			if (this.originalSavePath) {
-				foldManager.savePath = this.originalSavePath;
-				this.originalSavePath = null;
-			}
+		if (!this.patched) {
+			return;
 		}
+		const { manager, load, save } = this.patched;
+		manager.loadPath = load;
+		manager.savePath = save;
+		this.patched = null;
 	}
 
 	/**
-	 * Scans localStorage for Obsidian's note-fold entries and removes
-	 * any frontmatter fold marker ({ from: 0, to: 0 }).
-	 * If no other folds remain on that note, the localStorage key is removed.
+	 * Removes the frontmatter fold marker ({ from: 0, to: 0 }) from this vault's
+	 * note-fold entries in localStorage. Entries left with no folds are deleted.
+	 * Returns the number of notes that were changed.
 	 */
 	resetAllPropertyFolds(): number {
-		let resetCount = 0;
 		if (typeof window === 'undefined' || !window.localStorage) {
-			return resetCount;
+			return 0;
 		}
+		const storage = window.localStorage;
 
-		const internalApp = this.app as unknown as InternalApp;
-		const appId = internalApp.appId;
-		const prefix = appId ? `${appId}-note-fold-` : '-note-fold-';
+		// Scope to this vault when its id is known, so other vaults are left untouched.
+		const appId = (this.app as unknown as InternalApp).appId;
+		const matches = appId
+			? (key: string) => key.startsWith(`${appId}${NOTE_FOLD_KEY_MARKER}`)
+			: (key: string) => key.includes(NOTE_FOLD_KEY_MARKER);
 
-		const keysToProcess: string[] = [];
-		for (let i = 0; i < window.localStorage.length; i++) {
-			const key = window.localStorage.key(i);
-			if (key && (key.includes('-note-fold-') || (appId && key.startsWith(prefix)))) {
-				keysToProcess.push(key);
+		const keys: string[] = [];
+		for (let i = 0; i < storage.length; i++) {
+			const key = storage.key(i);
+			if (key && matches(key)) {
+				keys.push(key);
 			}
 		}
 
-		for (const key of keysToProcess) {
+		let resetCount = 0;
+		for (const key of keys) {
+			let data: FoldedProperties;
 			try {
-				const item = window.localStorage.getItem(key);
-				if (!item) continue;
-
-				const data = JSON.parse(item) as FoldedProperties;
-				if (Array.isArray(data?.folds)) {
-					const hasFrontmatterFold = data.folds.some((f) => f.from === 0 && f.to === 0);
-					if (hasFrontmatterFold) {
-						const remainingFolds = data.folds.filter((f) => !(f.from === 0 && f.to === 0));
-						if (remainingFolds.length === 0) {
-							window.localStorage.removeItem(key);
-						} else {
-							data.folds = remainingFolds;
-							window.localStorage.setItem(key, JSON.stringify(data));
-						}
-						resetCount++;
-					}
-				}
+				data = JSON.parse(storage.getItem(key) ?? '') as FoldedProperties;
 			} catch {
-				// Ignore non-JSON entries
+				continue; // Not a fold entry
 			}
-		}
+			if (!hasFrontmatterFold(data)) {
+				continue;
+			}
 
+			const remaining = otherFolds(data);
+			if (remaining.length === 0) {
+				storage.removeItem(key);
+			} else {
+				storage.setItem(key, JSON.stringify({ ...data, folds: remaining }));
+			}
+			resetCount++;
+		}
 		return resetCount;
 	}
 }
