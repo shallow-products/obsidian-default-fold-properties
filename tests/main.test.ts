@@ -295,6 +295,20 @@ describe("FoldPropertiesPlugin", () => {
 		expect((app as any).foldManager.loadPath).toBe(originalLoad);
 	});
 
+	it("should declare searchable settings for Obsidian 1.13+", async () => {
+		await plugin.onload();
+		const tab = new FoldPropertiesSettingTab(app, plugin);
+		const defs = tab.getSettingDefinitions() as any[];
+
+		expect(defs.map((d) => d.name)).toEqual(["Fold behavior", "Reset all fold states"]);
+		expect(defs[0].control).toMatchObject({
+			type: "dropdown",
+			key: "foldMode",
+			options: { remember: expect.any(String), always: expect.any(String) },
+		});
+		expect(typeof defs[1].render).toBe("function");
+	});
+
 	it("should render setting tab and update foldMode on change", async () => {
 		await plugin.onload();
 		const tab = new FoldPropertiesSettingTab(app, plugin);

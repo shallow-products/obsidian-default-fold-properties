@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return --
+ * E2E-only file: its types come from e2e/node_modules (WebdriverIO), which linters
+ * outside the e2e package cannot resolve. Type-checked with `npx tsc -p e2e`.
+ */
 import { browser, expect } from '@wdio/globals';
 
 const PLUGIN_ID = 'default-fold-properties';
@@ -54,6 +58,17 @@ describe('Default Fold Properties', () => {
 		expect(await isCollapsed()).toBe(true);
 	});
 
+	it('registers declarative settings for Obsidian settings search', async () => {
+		const names = await browser.executeObsidian(({ app }, id) => {
+			const tabs = (app as unknown as {
+				setting: { pluginTabs: { id: string; getSettingDefinitions(): { name: string }[] }[] };
+			}).setting.pluginTabs;
+			const tab = tabs.find((t) => t.id === id);
+			return tab ? tab.getSettingDefinitions().map((d) => d.name) : null;
+		}, PLUGIN_ID);
+		expect(names).toEqual(['Fold behavior', 'Reset all fold states']);
+	});
+
 	it('does nothing for notes without frontmatter', async () => {
 		await openNote(NO_PROPS);
 		await expect(properties()).not.toBeDisplayed();
@@ -84,3 +99,5 @@ describe('Default Fold Properties', () => {
 		expect(await isCollapsed()).toBe(true);
 	});
 });
+
+/* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- End of the E2E-only section that relies on WebdriverIO types. */

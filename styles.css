@@ -1,13 +1,11 @@
 /*
  * Default Fold Properties: Prevent layout shift and animation jump on initial render.
- * When a note opens, this suppresses the slow closing animation so the properties
- * appear folded instantly without visual glitches.
+ * When a note opens, this suppresses the closing animation so the properties
+ * appear folded instantly without visual glitches. Scoped under the workspace
+ * for specificity instead of !important.
  */
 
-.metadata-container {
-	transition: none !important;
-}
-
-.metadata-container .metadata-content {
-	transition: none !important;
+body .workspace-leaf-content .metadata-container,
+body .workspace-leaf-content .metadata-container .metadata-content {
+	transition: none;
 }
