@@ -5,7 +5,6 @@
 	"minAppVersion": "1.0.0",
 	"description": "Fold frontmatter properties by default when opening notes.",
 	"author": "shallow-products",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"authorUrl": "https://github.com/shallow-products",
 	"isDesktopOnly": false
 }
