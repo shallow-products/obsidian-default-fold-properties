@@ -108,3 +108,5 @@ Follow Obsidian's Developer Policies and Community Plugin Guidelines:
   - Run `npm run version` to bump versions across `manifest.json`, `package.json`, and `versions.json`.
   - Push a Git tag (`git tag 1.0.0 && git push origin 1.0.0`) to trigger `.github/workflows/release.yml`, which creates a GitHub release attaching `main.js`, `manifest.json`, and `styles.css`.
   - Tags with pre-release suffixes (e.g. `1.0.0-beta.1`) are automatically flagged as pre-release for BRAT testing.
+- **Release Verification (Mandatory for significant releases)**:
+  - Before tagging a final release, cut a beta tag and run the end-to-end visual check in [`docs/release-verification.md`](./docs/release-verification.md). It can be run by a person or by an AI agent using computer use.
