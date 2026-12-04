@@ -14,6 +14,7 @@ export default defineConfig(
 		'package-lock.json',
 		'tsconfig.json',
 		'tests/**',
+		'e2e/**',
 		'vitest.config.ts',
 	]),
 	{

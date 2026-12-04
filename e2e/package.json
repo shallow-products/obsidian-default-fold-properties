@@ -1,0 +1,21 @@
+{
+	"name": "obsidian-default-fold-properties-e2e",
+	"private": true,
+	"type": "module",
+	"description": "End-to-end tests run against a real Obsidian app on the host (laptop only, not run in CI).",
+	"scripts": {
+		"test": "wdio run ./wdio.conf.mts"
+	},
+	"devDependencies": {
+		"@wdio/cli": "^10.2.0",
+		"@wdio/globals": "^10.2.0",
+		"@wdio/local-runner": "^10.2.0",
+		"@wdio/mocha-framework": "^10.2.0",
+		"@types/mocha": "^10.0.10",
+		"obsidian": "^1.16.0",
+		"typescript": "^5.9.3",
+		"wdio-obsidian-reporter": "^3.5.0",
+		"wdio-obsidian-service": "^3.5.0",
+		"webdriverio": "^10.2.0"
+	}
+}

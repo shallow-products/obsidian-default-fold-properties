@@ -57,6 +57,20 @@ docker compose run --rm obsidian-default-fold-properties npm run lint
 docker compose run --rm obsidian-default-fold-properties npm run build
 ```
 
+### End-to-end tests (local only)
+
+E2E tests launch a real Obsidian app via [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service), once as desktop and once with mobile emulation. They need a GUI, so they run on the host and are not part of CI.
+
+```bash
+# 1. Build the plugin (in Docker)
+docker compose run --rm obsidian-default-fold-properties npm run build
+
+# 2. Install and run E2E tests (on the host, inside e2e/)
+cd e2e
+npm install
+npm test
+```
+
 ---
 
 ## 📄 License

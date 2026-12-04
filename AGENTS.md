@@ -13,6 +13,7 @@ To keep the host environment clean, isolated, and fully reproducible:
   - `docker compose run --rm obsidian-plugin-template npm run lint` (Official ESLint check)
   - `docker compose run --rm obsidian-plugin-template npm install <package>` (Dependency management)
 - **Zero Host Execution**: Never install dependencies or run uncontained build/test scripts directly on the host machine.
+  - **Exception — E2E tests (`e2e/`)**: they launch a real Obsidian GUI, so `npm install` and `npm test` inside `e2e/` run on the host. Dependencies stay in `e2e/node_modules`; build the plugin in Docker first. E2E tests are local-only and not run in CI.
 - **Single-Command Execution**: When running shell commands, execute each command individually (avoid chaining with `&&`, `;`, or `||`) to preserve command auto-approval allowlists.
 
 ---
@@ -107,3 +108,5 @@ Follow Obsidian's Developer Policies and Community Plugin Guidelines:
   - Run `npm run version` to bump versions across `manifest.json`, `package.json`, and `versions.json`.
   - Push a Git tag (`git tag 1.0.0 && git push origin 1.0.0`) to trigger `.github/workflows/release.yml`, which creates a GitHub release attaching `main.js`, `manifest.json`, and `styles.css`.
   - Tags with pre-release suffixes (e.g. `1.0.0-beta.1`) are automatically flagged as pre-release for BRAT testing.
+- **Release Verification (Mandatory for every release)**:
+  - Before tagging a final release, run the E2E tests, cut a beta tag, and follow [`docs/release-verification.md`](./docs/release-verification.md).
