@@ -99,3 +99,5 @@ describe('Default Fold Properties', () => {
 		expect(await isCollapsed()).toBe(true);
 	});
 });
+
+/* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
