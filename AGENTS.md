@@ -1,6 +1,6 @@
 # AI Agent Guidelines (AGENTS.md)
 
-Guidelines and operational principles for AI coding agents and human contributors working on Obsidian plugins derived from this template.
+Guidelines and operational principles for AI coding agents and human contributors working on this plugin.
 
 ---
 
@@ -8,11 +8,12 @@ Guidelines and operational principles for AI coding agents and human contributor
 
 To keep the host environment clean, isolated, and fully reproducible:
 - **Execute all project commands inside Docker containers**:
-  - `docker compose run --rm obsidian-plugin-template npm run build` (Type check & bundle)
-  - `docker compose run --rm obsidian-plugin-template npm test` (Run unit tests with Vitest)
-  - `docker compose run --rm obsidian-plugin-template npm run lint` (Official ESLint check)
-  - `docker compose run --rm obsidian-plugin-template npm install <package>` (Dependency management)
+  - `docker compose run --rm obsidian-default-fold-properties npm run build` (Type check & bundle)
+  - `docker compose run --rm obsidian-default-fold-properties npm test` (Run unit tests with Vitest)
+  - `docker compose run --rm obsidian-default-fold-properties npm run lint` (Official ESLint check)
+  - `docker compose run --rm obsidian-default-fold-properties npm install <package>` (Dependency management)
 - **Zero Host Execution**: Never install dependencies or run uncontained build/test scripts directly on the host machine.
+  - **Exception — E2E tests (`e2e/`)**: they launch a real Obsidian GUI, so `npm install` and `npm test` inside `e2e/` run on the host. Dependencies stay in `e2e/node_modules`; build the plugin in Docker first. E2E tests are local-only and not run in CI.
 - **Single-Command Execution**: When running shell commands, execute each command individually (avoid chaining with `&&`, `;`, or `||`) to preserve command auto-approval allowlists.
 
 ---
@@ -41,15 +42,7 @@ To safely coordinate multiple AI agents (Claude Code, Antigravity, etc.) operati
 
 ---
 
-## 3. Upstream Synchronization with Official Sample Plugin
-
-This template maintains a shared Git commit history with the official [obsidianmd/obsidian-sample-plugin](https://github.com/obsidianmd/obsidian-sample-plugin):
-- An automated GitHub Actions workflow (`.github/workflows/sync.yml`) runs weekly to detect upstream changes.
-- When official updates occur, a Pull Request (`sync-official-upstream`) is automatically opened for review and merge.
-
----
-
-## 4. Project Structure & Organization
+## 3. Project Structure & Organization
 
 - Single-file plugins: for very small plugins, a single `main.ts` may be acceptable.
 - Multi-file plugins: organize by feature or layer under `src/`:
@@ -67,7 +60,7 @@ This template maintains a shared Git commit history with the official [obsidianm
 
 ---
 
-## 5. Cross-Platform Compatibility & Security Principles
+## 4. Cross-Platform Compatibility & Security Principles
 
 - **Mobile-First Compatibility (Strict)**:
   - **NEVER** use Node.js built-in modules (`fs`, `path`, `crypto`, `child_process`). They crash on mobile (iOS/Android).
@@ -84,7 +77,7 @@ This template maintains a shared Git commit history with the official [obsidianm
 
 ---
 
-## 6. Security, Privacy, and Compliance
+## 5. Security, Privacy, and Compliance
 
 Follow Obsidian's Developer Policies and Community Plugin Guidelines:
 - Default to local/offline operation. Only make network requests when essential to the feature.
@@ -95,7 +88,7 @@ Follow Obsidian's Developer Policies and Community Plugin Guidelines:
 
 ---
 
-## 7. Git Workflow, Conventional Commits & Releases
+## 6. Git Workflow, Conventional Commits & Releases
 
 - **Conventional Commits**:
   - Use standard prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, `chore:`, `sec:`.
@@ -107,3 +100,5 @@ Follow Obsidian's Developer Policies and Community Plugin Guidelines:
   - Run `npm run version` to bump versions across `manifest.json`, `package.json`, and `versions.json`.
   - Push a Git tag (`git tag 1.0.0 && git push origin 1.0.0`) to trigger `.github/workflows/release.yml`, which creates a GitHub release attaching `main.js`, `manifest.json`, and `styles.css`.
   - Tags with pre-release suffixes (e.g. `1.0.0-beta.1`) are automatically flagged as pre-release for BRAT testing.
+- **Release Verification (Mandatory for every release)**:
+  - Before tagging a final release, run the E2E tests, cut a beta tag, and follow [`docs/release-verification.md`](./docs/release-verification.md).

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import FoldPropertiesPlugin from "../src/main";
 import { FoldPropertiesSettingTab } from "../src/settings";
+import { transformLoaded, transformSaved } from "../src/foldManager";
 import { App, MarkdownView, TFile } from "obsidian";
 
 describe("FoldPropertiesPlugin", () => {
@@ -59,7 +60,7 @@ describe("FoldPropertiesPlugin", () => {
 			version: "1.0.3",
 			minAppVersion: "1.0.0",
 			description: "Fold frontmatter properties by default when opening notes.",
-			author: "shallow1992",
+			author: "shallow-products",
 		});
 	});
 
@@ -214,6 +215,10 @@ describe("FoldPropertiesPlugin", () => {
 				folds: [{ from: 15, to: 30 }],
 				lines: 80,
 			}),
+			"othervault-note-fold-other.md": JSON.stringify({
+				folds: [{ from: 0, to: 0 }],
+				lines: 10,
+			}),
 		};
 
 		(globalThis as any).window = {
@@ -247,6 +252,37 @@ describe("FoldPropertiesPlugin", () => {
 		// no-frontmatter fold untouched
 		const updatedNoFrontmatter = JSON.parse(mockStorage["app123-note-fold-no-frontmatter.md"]!);
 		expect(updatedNoFrontmatter.folds).toEqual([{ from: 15, to: 30 }]);
+
+		// another vault's entry is left untouched
+		expect(JSON.parse(mockStorage["othervault-note-fold-other.md"]!).folds).toEqual([
+			{ from: 0, to: 0 },
+		]);
+	});
+
+	it("should not double-wrap foldManager when onload runs twice", async () => {
+		const originalLoad = (app as any).foldManager.loadPath;
+
+		await plugin.onload();
+		const patchedLoad = (app as any).foldManager.loadPath;
+		await plugin.onload();
+		expect((app as any).foldManager.loadPath).toBe(patchedLoad);
+
+		plugin.onunload();
+		expect((app as any).foldManager.loadPath).toBe(originalLoad);
+	});
+
+	it("should round-trip load/save transforms in remember mode", () => {
+		const heading = { from: 10, to: 20 };
+		const states = [
+			{ folds: [], lines: 5 },
+			{ folds: [{ from: 0, to: 0 }], lines: 5 },
+			{ folds: [heading], lines: 5 },
+			{ folds: [{ from: 0, to: 0 }, heading], lines: 5 },
+		];
+		for (const editorState of states) {
+			const stored = transformSaved(editorState, "remember");
+			expect(transformLoaded(stored, "remember") ?? { folds: [], lines: 5 }).toEqual(editorState);
+		}
 	});
 
 	it("should restore original foldManager.loadPath on onunload", async () => {

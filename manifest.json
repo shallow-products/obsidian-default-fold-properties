@@ -1,11 +1,10 @@
 {
 	"id": "default-fold-properties",
 	"name": "Default Fold Properties",
-	"version": "1.0.3",
-	"minAppVersion": "1.0.0",
+	"version": "1.0.4",
+	"minAppVersion": "1.4.0",
 	"description": "Fold frontmatter properties by default when opening notes.",
-	"author": "shallow1992",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"author": "shallow-products",
+	"authorUrl": "https://github.com/shallow-products",
 	"isDesktopOnly": false
 }

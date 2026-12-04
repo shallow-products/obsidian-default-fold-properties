@@ -5,21 +5,16 @@ import type { FoldPropertiesSettings } from './types';
 
 export default class FoldPropertiesPlugin extends Plugin {
 	settings: FoldPropertiesSettings = DEFAULT_SETTINGS;
-	private foldService: FoldManagerService | null = null;
+	private foldService = new FoldManagerService(this.app, () => this.settings);
 
 	async onload() {
 		await this.loadSettings();
 		this.addSettingTab(new FoldPropertiesSettingTab(this.app, this));
-
-		this.foldService = new FoldManagerService(this.app, () => this.settings);
 		this.foldService.patch();
 	}
 
 	onunload() {
-		if (this.foldService) {
-			this.foldService.unpatch();
-			this.foldService = null;
-		}
+		this.foldService.unpatch();
 	}
 
 	async loadSettings() {
@@ -32,10 +27,6 @@ export default class FoldPropertiesPlugin extends Plugin {
 	}
 
 	resetAllPropertyFolds(): number {
-		if (this.foldService) {
-			return this.foldService.resetAllPropertyFolds();
-		}
-		const tempService = new FoldManagerService(this.app, () => this.settings);
-		return tempService.resetAllPropertyFolds();
+		return this.foldService.resetAllPropertyFolds();
 	}
 }

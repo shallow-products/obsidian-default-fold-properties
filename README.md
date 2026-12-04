@@ -1,5 +1,7 @@
 # Obsidian Default Fold Properties
 
+**English** | [日本語](https://github.com/shallow-products/obsidian-default-fold-properties/blob/master/README.ja.md)
+
 An Obsidian plugin that folds frontmatter properties by default when opening notes, eliminating layout shift (CLS = 0) with seamless state management.
 
 ---
@@ -31,11 +33,11 @@ Go to **Settings** -> **Default Fold Properties**:
 
 ### Via BRAT (Beta Reviewers Auto-update Tester)
 1. Install the [BRAT plugin](https://github.com/TfTHacker/obsidian42-brat) in Obsidian.
-2. In BRAT settings, add beta plugin: `shallow1992/obsidian-default-fold-properties`.
+2. In BRAT settings, add beta plugin: `shallow-products/obsidian-default-fold-properties`.
 3. Enable **Default Fold Properties** in Community Plugins.
 
 ### Manual Installation
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [Latest Release](https://github.com/shallow1992/obsidian-default-fold-properties/releases/latest).
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [Latest Release](https://github.com/shallow-products/obsidian-default-fold-properties/releases/latest).
 2. Create a folder named `default-fold-properties` in `<vault>/.obsidian/plugins/`.
 3. Copy the downloaded files into that folder.
 4. Reload Obsidian and enable the plugin in **Settings** -> **Community Plugins**.
@@ -55,6 +57,20 @@ docker compose run --rm obsidian-default-fold-properties npm run lint
 
 # Production build
 docker compose run --rm obsidian-default-fold-properties npm run build
+```
+
+### End-to-end tests (local only)
+
+E2E tests launch a real Obsidian app via [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service), once as desktop and once with mobile emulation. They need a GUI, so they run on the host and are not part of CI.
+
+```bash
+# 1. Build the plugin (in Docker)
+docker compose run --rm obsidian-default-fold-properties npm run build
+
+# 2. Install and run E2E tests (on the host, inside e2e/)
+cd e2e
+npm install
+npm test
 ```
 
 ---
