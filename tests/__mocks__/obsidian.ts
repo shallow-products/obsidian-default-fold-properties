@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+export const requireApiVersion = vi.fn().mockReturnValue(true);
+
 export const Platform = {
 	isMobile: false,
 	isDesktop: true,
@@ -126,6 +128,7 @@ export class Setting {
 	addDropdown = vi.fn().mockImplementation((cb) => {
 		cb({
 			addOption: vi.fn().mockReturnThis(),
+			addOptions: vi.fn().mockReturnThis(),
 			setValue: vi.fn().mockReturnThis(),
 			onChange: vi.fn().mockReturnThis(),
 		});
@@ -135,6 +138,8 @@ export class Setting {
 		cb({
 			setButtonText: vi.fn().mockReturnThis(),
 			setWarning: vi.fn().mockReturnThis(),
+			setDestructive: vi.fn().mockReturnThis(),
+			buttonEl: { addClass: vi.fn() },
 			onClick: vi.fn().mockReturnThis(),
 		});
 		return this;
