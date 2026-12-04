@@ -34,10 +34,6 @@ export default defineConfig(
 	...obsidianmd.configs.recommended,
 	{
 		rules: {
-			// Template contains sample names and demonstration intervals by design.
-			// Turn them off for the template itself; plugins should re-enable or rename before submitting to community catalog.
-			'obsidianmd/sample-names': 'off',
-			'obsidianmd/no-sample-code': 'off',
 			'obsidianmd/rule-custom-message': 'off',
 			'no-console': 'off',
 		},
