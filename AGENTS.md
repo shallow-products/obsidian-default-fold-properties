@@ -13,6 +13,7 @@ To keep the host environment clean, isolated, and fully reproducible:
   - `docker compose run --rm obsidian-plugin-template npm run lint` (Official ESLint check)
   - `docker compose run --rm obsidian-plugin-template npm install <package>` (Dependency management)
 - **Zero Host Execution**: Never install dependencies or run uncontained build/test scripts directly on the host machine.
+  - **Exception — E2E tests (`e2e/`)**: they launch a real Obsidian GUI, so `npm install` and `npm test` inside `e2e/` run on the host. Dependencies stay in `e2e/node_modules`; build the plugin in Docker first. E2E tests are local-only and not run in CI.
 - **Single-Command Execution**: When running shell commands, execute each command individually (avoid chaining with `&&`, `;`, or `||`) to preserve command auto-approval allowlists.
 
 ---
