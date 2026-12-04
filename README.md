@@ -1,5 +1,7 @@
 # Obsidian Default Fold Properties
 
+**English** | [日本語](https://github.com/shallow-products/obsidian-default-fold-properties/blob/master/README.ja.md)
+
 An Obsidian plugin that folds frontmatter properties by default when opening notes, eliminating layout shift (CLS = 0) with seamless state management.
 
 ---
